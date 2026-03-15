@@ -115,7 +115,12 @@ Output (piped/non-TTY or `--format json`):
 
 ```json
 [
-  { "name": "api", "port": 3000, "description": "Backend API server", "reserved": "2026-03-15T..." },
+  {
+    "name": "api",
+    "port": 3000,
+    "description": "Backend API server",
+    "reserved": "2026-03-15T..."
+  },
   { "name": "web", "port": 3001, "description": "React frontend", "reserved": "2026-03-15T..." }
 ]
 ```
@@ -195,6 +200,7 @@ Reserve ports. Reads local config when no `--name` is given.
 | `--range <from-to>` | `-r`  | Auto-assign range override (default: `3000-9999`) |
 
 **Behavior:**
+
 - **No `--name`, config exists**: Reserves all apps from config. Idempotent — skips already-reserved apps. Prints summary.
 - **No `--name`, no config**: Error with hint to use `--name` or `reserve-port init`.
 - **With `--name`**: Reserves that single app. If already reserved, prints existing port (idempotent). Use `--port` to change.
@@ -205,11 +211,12 @@ Reserve ports. Reads local config when no `--name` is given.
 
 Release port reservations. Reads local config when no `--name` is given.
 
-| Option          | Alias | Description                                      |
-| --------------- | ----- | ------------------------------------------------ |
-| `--name <name>` | `-n`  | App name (omit to release all config apps)       |
+| Option          | Alias | Description                                |
+| --------------- | ----- | ------------------------------------------ |
+| `--name <name>` | `-n`  | App name (omit to release all config apps) |
 
 **Behavior:**
+
 - **No `--name`, config exists**: Releases all config apps from global registry. Skips apps not currently reserved.
 - **No `--name`, no config**: Error with hint.
 - **With `--name`**: Releases that single app. Error if not reserved.
@@ -218,11 +225,12 @@ Release port reservations. Reads local config when no `--name` is given.
 
 Print reserved ports. Reads local config when no `--name` is given.
 
-| Option          | Alias | Description                                    |
-| --------------- | ----- | ---------------------------------------------- |
-| `--name <name>` | `-n`  | App name (omit to get all config app ports)    |
+| Option          | Alias | Description                                 |
+| --------------- | ----- | ------------------------------------------- |
+| `--name <name>` | `-n`  | App name (omit to get all config app ports) |
 
 **Behavior:**
+
 - **No `--name`, config exists**: Prints all config apps as `name=port` pairs (one per line). Apps without reservations are omitted with a stderr warning.
 - **With `--name`**: Prints just the port number. Exit 1 if not reserved.
 - Output goes to stdout for piping; warnings to stderr.
@@ -258,12 +266,13 @@ Create a `.reserve-port/config.json` scaffold in the current directory.
 
 Add an app to the local project config.
 
-| Option              | Alias | Description                                  |
-| ------------------- | ----- | -------------------------------------------- |
-| `--name <name>`     | `-n`  | Required. App name to add                    |
-| `--description <d>` | `-d`  | Human-readable description                   |
+| Option              | Alias | Description                |
+| ------------------- | ----- | -------------------------- |
+| `--name <name>`     | `-n`  | Required. App name to add  |
+| `--description <d>` | `-d`  | Human-readable description |
 
 **Behavior:**
+
 - Appends to `.reserve-port/config.json`. Creates config if it doesn't exist (like implicit init).
 - Errors if name already exists in config (use `remove` then `add` to update).
 
@@ -271,11 +280,12 @@ Add an app to the local project config.
 
 Remove an app from the local project config.
 
-| Option          | Alias | Description                    |
-| --------------- | ----- | ------------------------------ |
-| `--name <name>` | `-n`  | Required. App name to remove   |
+| Option          | Alias | Description                  |
+| --------------- | ----- | ---------------------------- |
+| `--name <name>` | `-n`  | Required. App name to remove |
 
 **Behavior:**
+
 - Removes from `.reserve-port/config.json`. Does NOT release the port from the global registry (use `release --name` for that).
 - Errors if name not found in config.
 
@@ -341,11 +351,11 @@ Single JSON file at a platform-specific location:
 
 #### Platform-specific registry location
 
-| Platform | Path                                                                                     |
-| -------- | ---------------------------------------------------------------------------------------- |
-| Linux    | `$XDG_DATA_HOME/reserve-port/registry.json` (default: `~/.local/share/reserve-port/`)   |
-| macOS    | `~/Library/Application Support/reserve-port/registry.json`                               |
-| Windows  | `%LOCALAPPDATA%\reserve-port\registry.json`                                              |
+| Platform | Path                                                                                  |
+| -------- | ------------------------------------------------------------------------------------- |
+| Linux    | `$XDG_DATA_HOME/reserve-port/registry.json` (default: `~/.local/share/reserve-port/`) |
+| macOS    | `~/Library/Application Support/reserve-port/registry.json`                            |
+| Windows  | `%LOCALAPPDATA%\reserve-port\registry.json`                                           |
 
 Overridable with `--registry <path>` or `RESERVE_PORT_REGISTRY` env var.
 
@@ -382,17 +392,20 @@ All registry writes use advisory file locking:
 ```
 
 **Lock protocol:**
+
 1. Attempt to create `.lock` file exclusively (O_CREAT | O_EXCL)
 2. Write PID + timestamp to lock file
 3. Read registry, modify, write registry
 4. Delete lock file
 
 **Stale lock detection:**
+
 - Read PID from lock file
 - If process is dead (ESRCH), break the lock
 - If lock is older than 30 seconds, break the lock (safety net)
 
 **Retry:**
+
 - On lock contention, retry up to 5 times with 100ms backoff
 - Fail with clear error if lock cannot be acquired
 
@@ -483,16 +496,16 @@ reserve-port release    # frees all config app ports from global registry
 
 ## Comparison with Alternatives
 
-| Feature                  | reserve-port           | Hardcoded ports | Random (port 0)  | kill-port    |
-| ------------------------ | ---------------------- | --------------- | ----------------- | ------------ |
-| Central source of truth  | Yes (global registry)  | No (scattered)  | No                | No           |
-| Deterministic ports      | Yes                    | Yes             | No                | N/A          |
-| Conflict prevention      | Yes (registry check)   | No              | Yes (OS assigns)  | No (reactive)|
-| Cross-project awareness  | Yes                    | No              | No                | No           |
-| Team setup workflow      | Yes (config + reserve) | Manual          | N/A               | N/A          |
-| Scriptable               | Yes (exit codes, pipe) | N/A             | Partial           | Partial      |
-| Cross-platform           | Yes                    | N/A             | Yes               | Yes          |
-| Zero config              | Yes                    | Yes             | Yes               | Yes          |
+| Feature                 | reserve-port           | Hardcoded ports | Random (port 0)  | kill-port     |
+| ----------------------- | ---------------------- | --------------- | ---------------- | ------------- |
+| Central source of truth | Yes (global registry)  | No (scattered)  | No               | No            |
+| Deterministic ports     | Yes                    | Yes             | No               | N/A           |
+| Conflict prevention     | Yes (registry check)   | No              | Yes (OS assigns) | No (reactive) |
+| Cross-project awareness | Yes                    | No              | No               | No            |
+| Team setup workflow     | Yes (config + reserve) | Manual          | N/A              | N/A           |
+| Scriptable              | Yes (exit codes, pipe) | N/A             | Partial          | Partial       |
+| Cross-platform          | Yes                    | N/A             | Yes              | Yes           |
+| Zero config             | Yes                    | Yes             | Yes              | Yes           |
 
 ## Technical Details
 
@@ -525,6 +538,7 @@ Two `reserve-port reserve` calls at the same time: the advisory lock file ensure
 #### Registry corruption
 
 If the registry JSON is malformed (e.g., machine crash mid-write):
+
 - Attempt to parse; if invalid, back up the corrupt file as `registry.json.corrupt`
 - Start fresh with empty registry
 - Print warning to stderr
@@ -532,6 +546,7 @@ If the registry JSON is malformed (e.g., machine crash mid-write):
 #### Orphaned lock files
 
 If the process dies while holding the lock:
+
 - Next caller detects stale PID (process dead) or stale timestamp (> 30s)
 - Breaks the lock and proceeds
 - Prints warning to stderr
@@ -539,6 +554,7 @@ If the process dies while holding the lock:
 #### Port range exhaustion
 
 If all ports in the range are reserved:
+
 - Clear error message listing the range and how many ports are taken
 - Suggest using `--range` to expand or `reserve-port list` to review
 

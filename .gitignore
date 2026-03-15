@@ -1,8 +1,17 @@
 node_modules/
 dist/
-*.tgz
+coverage/
+*.log
 .DS_Store
 Thumbs.db
+.env
+.vscode/
+.idea/
+*.local.*
+*.tgz
+.reserve-port/
+.test-registry/
 
 # Scratch workspace (separate repo)
 scratch/
+.qa/
